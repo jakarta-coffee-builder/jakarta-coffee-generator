@@ -1,0 +1,85 @@
+package {{package}};
+
+{{#imports}}import {{import}};
+{{/imports}}
+{{#serializableModel}}
+    import java.io.Serializable;
+{{/serializableModel}}
+{{#useBeanValidation}}
+    import {{javaxPackage}}.validation.constraints.*;
+    import {{javaxPackage}}.validation.Valid;
+{{/useBeanValidation}}
+import jakarta.json.bind.annotation.JsonbCreator;
+import jakarta.json.bind.annotation.JsonbProperty;
+
+{{#models}}
+    {{#model}}
+
+        {{#isEnum}}
+            {{>enumOuterClass}}
+        {{/isEnum}}
+        {{^isEnum}}
+            /**
+            * {{#description}}{{{description}}}{{/description}}{{^description}}A record to hold the data for {{classname}}{{/description}}
+            */
+            {{>generatedAnnotation}}
+            public record {{classname}} (
+
+            {{#vars}}
+                {{#description}}
+                    /**
+                    * {{{description}}}
+                    */
+                {{/description}}
+                @JsonbProperty("{{baseName}}")
+                {{{datatypeWithEnum}}} {{name}}{{^-last}},{{/-last}}
+
+            {{/vars}}
+
+            ) {{#serializableModel}}implements Serializable{{/serializableModel}} {
+            {{#serializableModel}}
+                private static final long serialVersionUID = 1L;
+            {{/serializableModel}}
+
+            {{#vars}}
+                {{#isEnum}}
+                    /**
+                    * {{{description}}}
+                    */
+                    public enum {{{datatypeWithEnum}}} {
+                    {{#allowableValues}}{{#enumVars}}
+                        {{name}}({{{value}}}){{^-last}},{{/-last}}{{#last}};{{/last}}
+                    {{/enumVars}}{{/allowableValues}};
+
+                    private String value;
+
+                    {{{datatypeWithEnum}}}(String value) {
+                    this.value = value;
+                    }
+
+                    public String getValue() {
+                    return value;
+                    }
+
+                    @Override
+                    public String toString() {
+                    return String.valueOf(value);
+                    }
+
+                    @JsonbCreator
+                    public static {{{datatypeWithEnum}}} fromValue(String value) {
+                    for ({{{datatypeWithEnum}}} b : {{{datatypeWithEnum}}}.values()) {
+                    if (b.value.equals(value)) {
+                    return b;
+                    }
+                    }
+                    throw new IllegalArgumentException("Unexpected value '" + value + "'");
+                    }
+                    }
+                {{/isEnum}}
+            {{/vars}}
+            }
+        {{/isEnum}}
+
+    {{/model}}
+{{/models}}
